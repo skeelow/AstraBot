@@ -1,6 +1,6 @@
 # AstraBot
 
-A Path of Exile bot — LLM-controller prototype.
+A game bot — LLM-controller prototype.
 
 ## Goal
 
