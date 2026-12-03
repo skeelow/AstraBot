@@ -14,7 +14,7 @@
 | 2 · Competing proposals (3) | ✅ done | `docs/proposals/P1..P3-*.md` |
 | 2 · Decision synthesis | ✅ done | `docs/DECISIONS.md` |
 | 2 · Adversarial review (3 fresh agents) | ✅ done | `docs/review/REVIEW-2026-12-03.md` + `R1-architecture-control.json` |
-| 2 · **R-1 input-isolation expansion** | 🔄 **IN FLIGHT** | `docs/research/iso-01..03-*.md` (3 agents) + `docs/P0-EXPERIMENTS.md` |
+| 2 · **R-1 input-isolation spine** | ✅ research done + spine written | `docs/research/iso-01..03` → **`docs/DECISIONS-R1.md`**; final choice gated on `docs/P0-EXPERIMENTS.md` (user's T0–T6) |
 | 3 · Full spec + 12 deliverable docs | ⏳ not started | — |
 | 9 · Independent final review of spec | ⏳ not started | — |
 | Final engineering report | ⏳ not started | — |
@@ -39,23 +39,20 @@ machine) is the leading R-1 solution under investigation. **It is NOT assumed su
 it is being tested. Commercial claims (e.g. FollowBot "unfocused controller input") are
 treated as **unverified** until a physical experiment proves them.
 
-## In-flight work (may not have completed at compact time)
-- **3 isolation research agents** (delegation `deleg_da367610`) writing to:
-  - `docs/research/iso-01-wine-wsl2.md` — PoE1 under Wine/Proton; WSL2/WSLg graphics; is
-    WSL2 X input isolated from the Windows desktop? (gates the WSL2/Docker path)
-  - `docs/research/iso-02-vm-igpu-separatemachine.md` — Hyper-V VM on the iGPU;
-    GPU feasibility on a laptop; the separate-physical-machine model.
-  - `docs/research/iso-03-igpu-lowres-tos-training.md` — iGPU low-res D3D render (per-app
-    GPU pin, iGPU VRAM from system RAM); resource/latency/ToS profile; offline-training.
-  - **If these files exist with content → research completed: read + incorporate. If
-    missing/incomplete → read the transcripts under
-    `AppData/Local/hermes/profiles/liquid/cache/delegation/live/deleg_da367610/` or
-    re-dispatch the same three briefs.**
-- **User physical experiments** (`docs/P0-EXPERIMENTS.md`): **T0–T2** (hardware census,
-  iGPU native render, dual-instance VRAM isolation) are immediately runnable; T3–T6
-  (WSL2/Proton, VM, input-isolation make-or-break, same-area sensing) follow the research.
-  The user offered to run these on the target machine. **T5 is the measurement that
-  decides R-1.**
+## In-flight / next work
+- **Isolation research: ✅ COMPLETE (2026-12-03).** All three reports landed and were read +
+  synthesized by the lead: `docs/research/iso-01..03` → **`docs/DECISIONS-R1.md`** (the R-1
+  spine). Key: input isolation is **solved by domain separation** (WSL2 / VM / separate-
+  machine); the decision reduces to "which isolated env renders PoE1 on the iGPU." Hinge
+  verified against MS docs: **DDA/GPU-P not on client Win11; the VM (C) hinges on GPU-PV
+  (unresolved → P0-GPUVM).** Lead rec: **C first (P0-GPUVM), D (separate machine) robust
+  fallback, A (native) only if concurrency waived.**
+- **NEXT — user's physical experiments** (`docs/P0-EXPERIMENTS.md`) on the target rig. Run
+  order: **T0** (census — identify the iGPU SKU first) → **T4/P0-GPUVM** (decides C) →
+  **T1/P0-GPU + T2** (iGPU native render + dual-instance VRAM; decide A) → **T5/P0-IN**
+  (input-isolation make-or-break on the chosen env) → **T6** (same-area sensing). The
+  **final R-1 choice** plugs straight into `DECISIONS-R1.md` §5's decision rule once measured.
+  **R-4 (GGG authorization) is a hard precondition before any live running.**
 
 ## Decisions made (`docs/DECISIONS.md`)
 - **D-CTRL-1:** 3-tier deterministic core — 30 Hz behavior-tree reactive (safety-first) /

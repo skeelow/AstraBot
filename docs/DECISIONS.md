@@ -142,16 +142,20 @@ resolved empirically — never assumed.**
 
 ## 3. Elevated risks & open questions — the independent review must hammer these
 
-- **R-1 `[U → P0-IN]` INPUT TOPOLOGY (highest architectural risk).** SendInput is
-  **machine-global** (`GetAsyncKeyState`). A companion requires a **second client instance**
-  (PoE1 has no two local players), so synthetic input hits the **focused** window. How does
-  the bot act on *its* client while the human plays *theirs*? Candidate mechanisms:
-  window-directed **PostMessage** (must be validated — the PoE client may ignore it),
-  **focus-sequential** (bot acts only when its window is foreground — limits true
-  simultaneous co-op), or per-window input injection. **FORGE surfaced this; SENTINEL and
-  ORACLE under-weighted it.** It must be resolved by a P0 experiment **before** the
-  control/actuation design is finalized. It also intersects D-PERC and the human-coordination
-  contract.
+- **R-1 `[U → P0-GPUVM / P0-WSL / P0-IN]` INPUT TOPOLOGY (highest architectural risk) —
+  structure RESOLVED 2026-12-03; final candidate gated on physical experiments.** Full spine:
+  **`docs/DECISIONS-R1.md`** (lead synthesis of `docs/research/iso-01..03`, hinge verified
+  against primary MS docs). Reframe: B and H play in the **same server-side area**, so the bot
+  **senses H through B's own client** (no access to H's machine — resolves the review's "no
+  channel to sense the human") and **drives B in its own input domain**. **Input isolation is
+  solved by domain separation** (WSL2 / Hyper-V VM / separate machine) — verified by mechanism;
+  the residual question is **which isolated environment renders PoE1 on the iGPU** at the
+  frame-rate floor (DDA/GPU-P are *not* supported on client Win11 `[F]`; the VM path hinges on
+  GPU-PV, which is **unresolved** on client Win11 → **P0-GPUVM**). Lead recommendation:
+  **test C (Hyper-V VM on iGPU) first; D (separate machine) is the robust fallback; A (native
+  iGPU) only if true concurrency is waived.** Same-desktop PostMessage / virtual-gamepad /
+  focus-sequential remain only as the A-path mechanisms. Intersects D-PERC and the
+  human-coordination contract.
 - **R-2 `[A → G-DET]` LocalExile dependency.** A 7-week-old community project
   (v0.7.1-beta, 107 open issues, GPL-2.0) with **partial** coverage (Maps/Atlas/Delve/
   crafting/Labyrinth partly implemented) and **unmeasured** determinism. If it stalls or is
@@ -165,12 +169,18 @@ resolved empirically — never assumed.**
 - **R-4 `[U → AUTHZ]` GGG authorization scope.** Does written approval cover (i) synthetic
   input, (ii) read-only memory access, (iii) which accounts, (iv) dev/test vs production
   servers? This gates whether the memory channel is ever active. **Precondition before any
-  live running.**
-- **R-5 `[E → G-BUDGET]` VRAM contention.** Two client instances (rehearsal) + the game's own
-  shader/dynamic-resolution spikes on a **12 GB laptop card**. All latency/VRAM budgets are
-  engineering estimates on a **stated-assumption** rig (Win11 / RTX 4080 Laptop 12 GB / 64 GB)
-  until profiled on the real box (M0 gate). The H200 engineering machine contributes **nothing**
-  to deployment budgets.
+  live running.** **Topology-invariant (DECISIONS-R1 §4):** the dominant risk — synthetic
+  input (ToS 7.3) — is the same in every isolation candidate; virtualization adds only a ToS
+  7.5 *interpretation* surface (hosting env as "software other than the authorized client"),
+  with **no GGG public statement found**. **Separate-machine (D) is ToS-cleanest** (GGG's named
+  remedy). **Hard constraint (GGG explicit): no input mirroring from H.**
+- **R-5 `[E → G-BUDGET]` VRAM contention — mitigation adopted (DECISIONS-R1 §4).** Two client
+  instances on a **12 GB laptop card** is solved **by construction** whenever B renders on the
+  **iGPU**: the iGPU draws memory dynamically from **system RAM** (Intel FAQ `[VC]`), so the
+  dGPU's 12 GB stays entirely for H. Confirm at M0 (iGPU shared-mem < 4 GB). All latency/VRAM
+  budgets remain engineering estimates on a **stated-assumption** rig (Win11 / RTX 4080 Laptop
+  12 GB + iGPU / 64 GB) until profiled on the real box. The H200 engineering machine contributes
+  **nothing** to deployment budgets.
 - **R-6 `[U]` LocalExile 3.30.x support timeline** sets the oracle ceiling; tracked against
   their releases (pace signal: v0.7.1-beta shipped the day of 3.30.0e).
 

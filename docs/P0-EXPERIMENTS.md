@@ -13,13 +13,19 @@ of these tests is to find an input domain for B that (1) **never leaks input to 
 4080 VRAM**.
 
 **Candidates under test** (do NOT assume any is superior; do NOT treat commercial claims —
-e.g. "unfocused controller input", "full minimize support" — as demonstrated):
-- `C-NAT` — native 2nd instance, pinned to the **iGPU**, same Windows desktop (SendInput)
-- `C-WINE` — PoE1 under **Wine/Proton in WSL2**, input via the WSL2 X display
-- `C-VM` — PoE1 in a **Hyper-V VM on the iGPU**, input injected into the VM
-- `C-2M` — B's client + perception/actuation on a **separate physical machine**
-- (Existing same-desktop candidates for comparison: `C-GPAD` virtual gamepad/controller,
-  `C-POST` PostMessage, `C-FSEQ` focus-sequential.)
+e.g. "unfocused controller input", "full minimize support" — as demonstrated). Mapping to
+`DECISIONS-R1.md` (A/B/C/D):
+- `C-NAT` = **A** — native 2nd instance, pinned to the **iGPU**, same Windows desktop
+  (SendInput). **No input isolation** (needs a mechanism); renders fine on the iGPU.
+- `C-WINE` = **B** — PoE1 under **Wine/Proton in WSL2**, input via the WSL2 X display. Strong
+  input isolation; **GPU is the risk** (dzn crashes on NVIDIA; VRD→iGPU-vs-dGPU unresolved).
+- `C-VM` = **C** — PoE1 in a **Hyper-V VM on the iGPU** (GPU-PV), input injected into the VM.
+  Structural input isolation; **PRIMARY** — DDA/GPU-P not on client Win11, so it hinges on
+  GPU-PV (unresolved → T4/P0-GPUVM).
+- `C-2M` = **D** — B's client + perception/actuation on a **separate physical machine**.
+  **Cleanest** (hardware) input isolation; ToS-cleanest; costs a 2nd box.
+- (Existing same-desktop candidates, only relevant if A is chosen: `C-GPAD` virtual
+  gamepad/controller, `C-POST` PostMessage, `C-FSEQ` focus-sequential.)
 
 Report format per test: **PASS/FAIL** + the raw numbers (FPS, VRAM, RAM, latency, template
 confidence, input-leakage count) + any crash logs. These measurements feed the R-1 decision
@@ -60,11 +66,20 @@ and the PERFORMANCE budgets.
 - **GO/NO-GO:** PoE1 runs under Proton in WSL2 **+** frames capturable **+** input isolated
   (0 leakage to the Windows desktop).
 
-## T4 — Hyper-V VM on the iGPU  `[after iso-02 research]`
-- Hyper-V VM (Linux first) on the **iGPU** (or virtio-gpu). **Measure:** PoE1 renders at
-  720p-min (native or via Proton-in-VM)? VM display→capture latency. Input injected into the
-  VM — isolated from the host?
-- **GO/NO-GO:** renders on the iGPU in the VM **+** input isolated **+** latency acceptable.
+## T4 / P0-GPUVM — Hyper-V VM on the iGPU via GPU-PV  `[after iso-02 — PRIMARY experiment]`
+- DDA/GPU-P are **not supported on client Win11** `[F]` — so this tests the **GPU-PV**
+  (Virtual Render Driver) path, the one live candidate. **Gate 1:** `Get-VMHostPartitionableGpu`
+  on this host — **does the iGPU enumerate?** (else try a driver update, then
+  `GpuVirtualizationFlags=1`; if still nothing → **VM path NO-GO**, fall to D / separate machine.)
+- Create a **Gen-2 Win11 guest** (vTPM, fixed 8 GB RAM, checkpoints off); `Add-VMGpuPartitionAdapter
+  -InstancePath <iGPU>`; copy the host iGPU driver into the guest `HostDriverStore`. **Measure:**
+  PoE1 in the guest (borderless, DX11, 720p-min) **sustained FPS** (10-min soak, dense area);
+  in-guest capture latency; host check that H's 4080 is unaffected.
+- **Input isolation (structural — verify anyway):** guest `SendInput` while a host window is
+  focused → host receives nothing (and converse).
+- **GO/NO-GO:** iGPU enumerates partitionable **+** PoE1 **≥30 fps** (floor 20 @720p) **+** input
+  isolated **+** **60-min stability** (watch the known dxgkrnl GPU-PV feature-flag bug). **This
+  decides C — the top recommendation.**
 
 ## T5 — Input-isolation make-or-break  `[on whichever of T1–T4 works]`
 - Human's client focused on the primary desktop; bot's client in its isolated env. Bot
@@ -83,11 +98,20 @@ and the PERFORMANCE budgets.
 
 ---
 
-## Decision rule (lead applies after T0–T6 + research)
-Rank the surviving candidates on the nine brief criteria (reliability, responsiveness,
-compute, maintainability, complexity, testability, extensibility, human-cooperation,
-recovery), **weighted by the measured numbers from T0–T6**. The R-1 choice is the candidate
-that (1) shows **0 input leakage** in T5, (2) senses H in T6, (3) leaves RTX VRAM for H, and
-(4) is maintainable — not the one that looks most elegant. If **no** candidate passes T5, the
-honest outcome is that the companion milestone is re-scoped (say so in DECISIONS.md); do not
-force a choice the evidence doesn't support.
+## Decision rule (lead applies after T0–T6 + iso-01..03 research — see `DECISIONS-R1.md` §5)
+Input isolation is **solved by domain separation** (the isolated candidates) — verified, not in
+doubt. The decision now ranks the isolated candidates on **GPU-on-iGPU feasibility + the
+measured numbers**, in this test order:
+1. **C (Hyper-V VM on iGPU)** — GO if T4/P0-GPUVM: iGPU partitionable **+** PoE1 ≥30 fps
+   **+** T5/P0-IN clean **+** 60-min stable. **Best outcome (concurrency + iGPU + no extra
+   hardware).**
+2. **D (separate machine)** — the robust fallback if C no-go's; GO on any 2016+ iGPU box
+   **+** R-4 authorization **+** audit log. ToS-cleanest, input isolation by hardware.
+3. **A (native iGPU)** — only if true concurrency is waived (bot pauses while H plays)
+   **+** T1/P0-GPU: iGPU pin verified **+** ≥30 fps **+** iGPU shared-mem <4 GB **+** the A-path
+   input mechanism (T5) is clean.
+4. **B (WSL2+Proton)** — only if the VRD→iGPU is pinnable **+** renders ≥30 fps **+** in-VM
+   input reliable (and reproducible Linux tooling is a priority).
+**Honest fallback:** if **no** candidate passes T5 (input isolation), the companion milestone
+is re-scoped — say so in DECISIONS.md; do not force a choice the evidence doesn't support.
+**Every topology still requires R-4 written authorization before live running.**
