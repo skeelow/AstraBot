@@ -85,7 +85,7 @@ operational loop."
 | # | Milestone | Verify |
 |---|-----------|--------|
 | M0 | Repo reviewed, plan revised, test-bed confirmed, deps proven | ✅ done 2026-12-04 |
-| M1 | **Perception:** screen capture + template match + unit tests | synthetic + live grab pass |
+| M1 | **Perception:** screen capture + template match + unit tests | ✅ **DONE** `4b4bb33` — 5/5 pass (rig, Python 3.12) |
 | M2 | **State recognizer:** classify game state from a frame; test on saved frames | correct state on labeled frames |
 | M3 | **Actuation:** SendInput wrapper (move/cast/keys) + safe non-game target test + audit log | input delivered to a dummy target, logged |
 | M4 | **Decision layer:** behavior tree (state → action); pure unit tests (no game) | tree picks the expected action per state |

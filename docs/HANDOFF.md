@@ -19,14 +19,27 @@ is **parked, not abandoned** — `DECISIONS-R1.md` + `P0-EXPERIMENTS.md` +
 `research/iso-01..03` are the companion re-entry point.
 
 **Test-bed facts [F] (2026-12-04):** build/run rig = this Windows 11 machine
-(RTX 4080 Laptop, native, no WSL/X). Python 3.14 + repo-local venv (`.venv/`) with
-numpy/mss/opencv **verified working**. Real PoE1 client **installed & logged in**
-(GOG `…\Grinding Gear Games\Path of Exile\PathOfExile_x64.exe`). **LocalExile NOT
-installed** (offline oracle to add). **No legacy code** to reuse → clean slate.
+(RTX 4080 Laptop, native, no WSL/X). **Python 3.12** (`.python-version`) + repo-local
+venv (`.venv/`) with numpy/mss/opencv/pytest — **run it with `PYTHONPATH` cleared**
+(Hermes leaks its own site-packages onto PYTHONPATH; full note in PLAN-MVP §2). Real
+PoE1 client **installed, 3.30.0e** (GOG). **No legacy code** to reuse → clean slate.
 
-**Status:** M0 done (repo reviewed, plan revised, test-bed + deps proven). M1
-perception (capture + template match + tests) in progress. Live-account actuation is
-gated on **R-4 GGG authorization** (D-TOSS-1); perception is read-only (no auth).
+**LocalExile (offline oracle) — installed, PARTIAL:** server cloned
+(`C:/Users/sk33l/LocalExile` @ `669e8003`), built, 69.7 GB client copied, server DBs +
+local account `astrabot` present; servers **demonstrably run** (patch handshake + gateway
+on `127.0.0.1:6112`). Verified by subagent; **spot-checked by Lizzy** (clone SHA, build
+artifacts, ports free, and the client-build blocker via SHA-256). **⚠ BLOCKER: LocalExile
+hard-requires client 3.29.3c/d; our GOG client is 3.30.0e** (exe SHA-256 `1569091b…` not
+in the allowed list — reproduced). **Needs Chris:** a 3.29.3c/d client (easiest via
+**Waypoint** + his Steam) into `C:/Users/sk33l/LocalExile/Client/`, then the runbook in
+`docs/LOCAL-EXILE.md` §5 completes the offline loop. **Discovery:** LocalExile has a
+headless **Frida-RPC agent mode** (`client_control.py`: `game:frames` for perception,
+command dispatch for action — no GPU/focus/OS-input) → candidate offline-oracle actuation,
+pending verification once a supported client runs.
+
+**Status:** M0 done. **M1 perception DONE** (5/5, `4b4bb33`). Env → Python 3.12 + isolated
+(`90d3cbd`). Next: M2 state recognizer → M3 actuation. **Live-account actuation is gated
+on R-4** (D-TOSS-1); perception is read-only (no auth).
 
 ## Phase status
 | Phase | Status | Where |
