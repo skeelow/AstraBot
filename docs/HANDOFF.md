@@ -4,7 +4,7 @@
 > Everything referenced is in the repo (branch `dev/reinit`, pushed to
 > `github.com/skeelow/AstraBot`). **Recovery = `git pull` then read this file.**
 >
-> Last updated: 2026-12-03 (pre-compact). Lead: Lizzy (lead engineer).
+> Last updated: 2026-12-03 (evening, post-WSL2-input-tests). Lead: Lizzy (lead engineer).
 
 ## Phase status
 | Phase | Status | Where |
@@ -14,7 +14,7 @@
 | 2 · Competing proposals (3) | ✅ done | `docs/proposals/P1..P3-*.md` |
 | 2 · Decision synthesis | ✅ done | `docs/DECISIONS.md` |
 | 2 · Adversarial review (3 fresh agents) | ✅ done | `docs/review/REVIEW-2026-12-03.md` + `R1-architecture-control.json` |
-| 2 · **R-1 input-isolation spine** | ✅ research done + spine written | `docs/research/iso-01..03` → **`docs/DECISIONS-R1.md`**; final choice gated on `docs/P0-EXPERIMENTS.md` (user's T0–T6) |
+| 2 · **R-1 input-isolation spine** | 🔄 in progress — **B (WSL2) lead, C out (Home)** | `docs/DECISIONS-R1.md` (re-point to B pending); input tests + results in `docs/P0-EXPERIMENTS.md`; next = **Xephyr experiment + 4-criteria isolation test** |
 | 3 · Full spec + 12 deliverable docs | ⏳ not started | — |
 | 9 · Independent final review of spec | ⏳ not started | — |
 | Final engineering report | ⏳ not started | — |
@@ -39,20 +39,62 @@ machine) is the leading R-1 solution under investigation. **It is NOT assumed su
 it is being tested. Commercial claims (e.g. FollowBot "unfocused controller input") are
 treated as **unverified** until a physical experiment proves them.
 
-## In-flight / next work
-- **Isolation research: ✅ COMPLETE (2026-12-03).** All three reports landed and were read +
-  synthesized by the lead: `docs/research/iso-01..03` → **`docs/DECISIONS-R1.md`** (the R-1
-  spine). Key: input isolation is **solved by domain separation** (WSL2 / VM / separate-
-  machine); the decision reduces to "which isolated env renders PoE1 on the iGPU." Hinge
-  verified against MS docs: **DDA/GPU-P not on client Win11; the VM (C) hinges on GPU-PV
-  (unresolved → P0-GPUVM).** Lead rec: **C first (P0-GPUVM), D (separate machine) robust
-  fallback, A (native) only if concurrency waived.**
-- **NEXT — user's physical experiments** (`docs/P0-EXPERIMENTS.md`) on the target rig. Run
-  order: **T0** (census — identify the iGPU SKU first) → **T4/P0-GPUVM** (decides C) →
-  **T1/P0-GPU + T2** (iGPU native render + dual-instance VRAM; decide A) → **T5/P0-IN**
-  (input-isolation make-or-break on the chosen env) → **T6** (same-area sensing). The
-  **final R-1 choice** plugs straight into `DECISIONS-R1.md` §5's decision rule once measured.
-  **R-4 (GGG authorization) is a hard precondition before any live running.**
+## ⭐ R-1 STATE (updated 2026-12-03 evening) — READ THIS FIRST
+**The recommendation flipped from "C first" to "B (WSL2) is the lead."** Why:
+
+- **B (WSL2 + Wine 10 + Mesa Dozen) now RUNS PoE1 on the iGPU** — ~40–45 FPS @ ~1080p
+  (1080×768), NVIDIA 4080 stays **idle**. `[F]` measured by user 2026-12-03. Runs on
+  **Home** (no Pro needed). iGPU pin explicit/reproducible:
+  `MESA_VK_DEVICE_SELECT=8086:a7a0` + `MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE=1`.
+  Depends on **local Mesa/Dozen patches** (in hand, author in-house, upstream pending) —
+  `~/poe-work/CHANGES.md` + `~/poe-launch.sh` on the rig.
+- **C (Hyper-V VM) is OUT** — **Home has no Hyper-V management stack**
+  (`Get-VMHostPartitionableGpu` / `Add-VMGpuPartitionAdapter` unavailable). `[F]`
+- **D (separate machine)** = robust fallback, ToS-cleanest. **A (native iGPU)** = only if
+  concurrency waived.
+
+**Input isolation — IN PROGRESS, NOT closed.** Game is **X11 via XWayland** (not native
+Wayland; `winex11.drv/.so` loaded), window discoverable via xdotool (WM_NAME "Path of Exile").
+
+| Input method | Result |
+|---|---|
+| ydotool / uinput | No delivery |
+| XTEST, foreground focus | **WORKS** |
+| XTEST, background X11 focus | No delivery |
+| XSendEvent direct to window | No delivery |
+
+**Key finding:** WSLg delivers XTEST **only to the foreground/active window** → plain XTEST
+can't give true concurrency (B must be foreground). No-leak (Windows Notepad clean) is
+structurally expected but **not yet proven** via the 4-criteria test. **R-1 = partially
+validated, not closed.**
+
+**4-criteria isolation test (all must pass):** (A) synthetic input reaches the Linux app ·
+(B) **Windows retains its foreground window throughout** · (C) physical Windows input stays
+independent · (D) no synthetic input reaches the Windows app.
+
+**DECISION — next experiment + gate (Lizzy + Astra agree):**
+- Try a **nested GPU-capable X server (Xephyr)** to give B its own focus domain (decouples
+  B's focus from Windows foreground). Favored over Wine-internal input (weaker bet — Wine's
+  winex11 gets input *from* X focus, no clean bypass). Rendering (Vulkan/iGPU) is below the
+  X layer → should survive; **verify, don't assume.**
+- **Decisive experiment:** game under Xephyr (own display) → measure (1) XTEST delivery while
+  the game is **background** on the outer display, (2) **iGPU rendering held** (≥30 FPS,
+  adapter = iGPU, not software/WARP).
+- **GATE:** both pass → **B wins** (concurrency + iGPU + no extra HW + structural isolation).
+  Either fails → **stop, pivot to D (separate machine).** Bounded effort.
+
+**Collaboration / relay discipline (important for a fresh session):**
+- User relays other agents' output **verbatim, often unattributed.** Not every pasted line is
+  a user directive — attribute agent pastes to their source. (Skill: `multi-agent-relay`.)
+- **Astra = ChatGPT** (user's first AI partner) — WSL2 hands-on (Mesa patches, input tests).
+  **Lizzy = lead engineer** — architecture / decisions / reviews. Claude Code = hardware/WSL.
+  User = Chris (sk33l); wife = Kris.
+- **R-4 (GGG auth):** user's posture — **goal is live**, LocalExile fine for offline testing.
+  (Do NOT re-import an agent's "keep offline / no live automation" as a user rule.)
+
+**Obsolete assumptions (now invalid):** "C hinges on GPU-PV / is primary" (OUT, Home) ·
+"B weakest on GPU grounds" (B renders 40–45 FPS on iGPU — resolved) · "Pro assumed" (Home is
+the hard constraint) · "xdotool can't reach the game (Wayland)" (game is X11 via XWayland).
 
 ## Decisions made (`docs/DECISIONS.md`)
 - **D-CTRL-1:** 3-tier deterministic core — 30 Hz behavior-tree reactive (safety-first) /
@@ -70,8 +112,10 @@ treated as **unverified** until a physical experiment proves them.
   per zoom; measured click-error budget (M2 gate ≤1 world unit).
 
 ## Top open risks
-- **R-1 input isolation** — TOP; now expanded to environment-level isolation + iGPU.
-  Resolve via T0–T6 (esp. T5) + iso-01/02/03. *(In flight.)*
+- **R-1 input isolation** — TOP. **B (WSL2) is the lead** (PoE1 renders on iGPU ~40–45 FPS);
+  **C out (Home)**. Open blocker: WSLg delivers XTEST only to the **foreground** window → true
+  concurrency unproven. Next: **Xephyr** experiment (own focus domain) + 4-criteria isolation
+  test; gate to **D** if it fails. *(In flight.)*
 - **R-2 LocalExile dependency** — young (7 weeks), partial coverage, determinism unmeasured.
 - **R-3 3.29→3.30 client-fidelity gap** — FIDELITY-delta gate; live admitted per patch.
 - **R-4 GGG authorization scope** — esp. whether it covers read-only memory access.

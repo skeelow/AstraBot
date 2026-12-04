@@ -31,6 +31,39 @@ Report format per test: **PASS/FAIL** + the raw numbers (FPS, VRAM, RAM, latency
 confidence, input-leakage count) + any crash logs. These measurements feed the R-1 decision
 and the PERFORMANCE budgets.
 
+## ⭐ RESULTS SO FAR (2026-12-03 evening) — WSL2 (B) input isolation
+**Environment confirmed:** target rig = **Windows 11 Home** (not Pro), Intel Iris Xe iGPU,
+RTX 4080 Laptop 12 GB, 64 GB RAM, WSL2 (Ubuntu 26.04) + Wine 10 + Mesa Dozen.
+
+**Rendering (T1-equivalent) — PASS:** PoE1 runs under Wine/Dozen on the **iGPU** at ~40–45
+FPS @ ~1080p (1080×768), 4080 idle. `[F]` iGPU pin: `MESA_VK_DEVICE_SELECT=8086:a7a0` +
+`MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE=1`. Depends on local Mesa/Dozen patches
+(`~/poe-work/CHANGES.md`, `~/poe-launch.sh`).
+
+**Candidate C (Hyper-V VM) — NO-GO:** Home edition has **no Hyper-V management stack**
+(`Get-VMHostPartitionableGpu`/`Add-VMGpuPartitionAdapter` unavailable). T4/P0-GPUVM is moot.
+
+**Input isolation (T5/P0-IN) — IN PROGRESS, not closed.** Game is **X11 via XWayland**
+(`winex11.drv/.so`), window discoverable via xdotool (WM_NAME "Path of Exile"). Input-method
+results (controlled Wine test app + game):
+
+| Method | Result |
+|---|---|
+| ydotool / uinput | No delivery |
+| XTEST, foreground focus | **WORKS** |
+| XTEST, background X11 focus | No delivery |
+| XSendEvent direct to window | No delivery |
+
+**Finding:** WSLg delivers XTEST **only to the foreground/active window** → plain XTEST can't
+give true concurrency. No-leak (Windows Notepad clean) expected structurally, **not yet
+proven** via the 4-criteria test: (A) input reaches Linux app · (B) Windows keeps its
+foreground · (C) physical Windows input independent · (D) no synthetic input reaches Windows.
+
+**Next (decided):** game under **Xephyr** (nested GPU X server, own focus domain) → measure
+(1) XTEST delivery while game is **background** on outer display, (2) **iGPU rendering held**
+(≥30 FPS, iGPU not software). **Gate:** both pass → **B wins**; either fails → **pivot to D
+(separate machine)**. Bounded effort.
+
 ---
 
 ## T0 — Hardware census (5 min)  `[RUN NOW]`
