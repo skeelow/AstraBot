@@ -17,8 +17,19 @@ unverified work as working.
 
 ## 2. Test-bed facts [F] (verified 2026-12-04 on the build rig)
 - Rig = this **Windows 11** machine, **RTX 4080 Laptop**, native (no WSL / no X).
-- **Python 3.14.9** + a repo-local venv (`.venv/`) with **numpy 2.5.5, mss,
-  opencv 5.1.0, pytest** — install + import **verified working**.
+- **Python 3.12** (`.python-version`) + a repo-local venv (`.venv/`) with **numpy
+  2.5.5, mss 10.2.0, opencv 5.1.0, pytest 9.2.0** — installed + verified working.
+  **⚠ ENV ISOLATION (critical on this rig):** Hermes injects its own venv's
+  `site-packages` onto `PYTHONPATH` for terminal sessions. That both *shadows* the
+  project venv AND makes `pip` think deps are "already satisfied" (so it skips
+  installing them). **Create the venv, install deps, and run everything with
+  `PYTHONPATH` cleared:**
+  `PYTHONPATH= .venv/Scripts/python -m pytest tests/ -q`.
+  Rebuild recipe:
+  `rm -rf .venv && "<Python312>/python.exe" -m venv .venv && PYTHONPATH= .venv/Scripts/python -m pip install -r requirements.txt`.
+  Chose 3.12 (not 3.14): on 3.14 the leak was *masked* (Hermes' cp314 numpy happened
+  to be compatible); on 3.12 it *crashes* (cp314 numpy is incompatible) — which is how
+  we caught it. 3.12 + isolation is the robust, reproducible base.
 - **Real PoE1 client installed & logged in** (GOG):
   `C:\Program Files (x86)\Grinding Gear Games\Path of Exile\PathOfExile_x64.exe`
   (production account data in `Documents\My Games\Path of Exile`).

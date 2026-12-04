@@ -1,5 +1,10 @@
-# Verified installable + importable on CPython 3.14 (2026-12-04, AstraBot rig).
-numpy
-mss
-opencv-python
-pytest
+# AstraBot runtime deps -- verified on CPython 3.12 (AstraBot rig, 2026-12-04).
+#
+# ALWAYS run the project venv with PYTHONPATH CLEARED. Hermes injects its own venv's
+# site-packages onto PYTHONPATH for terminal sessions, which (a) shadows the project
+# venv and (b) makes `pip` treat numpy/cv2 as "already satisfied" and skip installing
+# them. See docs/PLAN-MVP.md section 2 for the full note + rebuild recipe.
+numpy==2.5.5
+mss==10.2.0
+opencv-python==5.1.0
+pytest==9.2.0
