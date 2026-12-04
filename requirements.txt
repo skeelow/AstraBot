@@ -1,0 +1,5 @@
+# Verified installable + importable on CPython 3.14 (2026-12-04, AstraBot rig).
+numpy
+mss
+opencv-python
+pytest

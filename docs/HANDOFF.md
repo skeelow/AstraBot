@@ -4,7 +4,29 @@
 > Everything referenced is in the repo (branch `dev/reinit`, pushed to
 > `github.com/skeelow/AstraBot`). **Recovery = `git pull` then read this file.**
 >
-> Last updated: 2026-12-03 (evening, post-WSL2-input-tests). Lead: Lizzy (lead engineer).
+> Last updated: 2026-12-04 (direction change → reduced standalone MVP). Lead: Lizzy (lead engineer).
+
+## ⭐ DIRECTION CHANGE (2026-12-04) — REDUCE TO A STANDALONE MVP
+**Chris-endorsed directive (relayed from GPT):** build a **functional, standalone,
+single-client, native-Windows AstraBot MVP first.** The companion (B-sensing-H,
+concurrency, input isolation) is **deferred — preserved, not deleted** — and re-enters
+only after the standalone autonomous loop is proven. Working software > theoretical
+architecture; simplicity > sophistication; proven tech; no unapproved scope creep.
+
+**This supersedes the Phase-3 "12 deliverable docs" plan.** Plan of record is now
+`docs/PLAN-MVP.md` (milestones M0–M7). The R-1 / isolation / WSL2 / Xephyr thread below
+is **parked, not abandoned** — `DECISIONS-R1.md` + `P0-EXPERIMENTS.md` +
+`research/iso-01..03` are the companion re-entry point.
+
+**Test-bed facts [F] (2026-12-04):** build/run rig = this Windows 11 machine
+(RTX 4080 Laptop, native, no WSL/X). Python 3.14 + repo-local venv (`.venv/`) with
+numpy/mss/opencv **verified working**. Real PoE1 client **installed & logged in**
+(GOG `…\Grinding Gear Games\Path of Exile\PathOfExile_x64.exe`). **LocalExile NOT
+installed** (offline oracle to add). **No legacy code** to reuse → clean slate.
+
+**Status:** M0 done (repo reviewed, plan revised, test-bed + deps proven). M1
+perception (capture + template match + tests) in progress. Live-account actuation is
+gated on **R-4 GGG authorization** (D-TOSS-1); perception is read-only (no auth).
 
 ## Phase status
 | Phase | Status | Where |
@@ -14,7 +36,7 @@
 | 2 · Competing proposals (3) | ✅ done | `docs/proposals/P1..P3-*.md` |
 | 2 · Decision synthesis | ✅ done | `docs/DECISIONS.md` |
 | 2 · Adversarial review (3 fresh agents) | ✅ done | `docs/review/REVIEW-2026-12-03.md` + `R1-architecture-control.json` |
-| 2 · **R-1 input-isolation spine** | 🔄 in progress — **B (WSL2) lead, C out (Home)** | `docs/DECISIONS-R1.md` (re-point to B pending); input tests + results in `docs/P0-EXPERIMENTS.md`; next = **Xephyr experiment + 4-criteria isolation test** |
+| 2 · **R-1 input-isolation spine** | ⏸ **DEFERRED** (companion phase) — B (WSL2) lead, C out (Home) | `docs/DECISIONS-R1.md` + `docs/P0-EXPERIMENTS.md`; next was Xephyr + 4-criteria test. **Resumes after the standalone MVP loop is proven** (PLAN-MVP.md → companion re-entry) |
 | 3 · Full spec + 12 deliverable docs | ⏳ not started | — |
 | 9 · Independent final review of spec | ⏳ not started | — |
 | Final engineering report | ⏳ not started | — |
@@ -135,6 +157,12 @@ Full detail: `docs/review/REVIEW-2026-12-03.md`. High-severity, still open:
 - **No small-model (Inkling/Bonsai) work-package decomposition yet** (BRIEF requirement).
 
 ## Next steps (in order)
+**PRIMARY PATH (2026-12-04, reduced MVP — `docs/PLAN-MVP.md`):** M1 perception → M2 state
+recognizer → M3 actuation (SendInput) → M4 decision tree → M5 loop on oracle → M6 recovery +
+soak → M7 R-4 gate + live run → then companion re-entry. Perception is read-only (no auth);
+live-account actuation is gated on **R-4** (D-TOSS-1). LocalExile (offline oracle) is being
+installed in parallel by a subagent → will land in `docs/LOCAL-EXILE.md`.
+
 1. Incorporate iso-01/02/03 research **+** user's T0–T6 measurements → **resolve R-1** →
    update `DECISIONS.md` + `docs/P0-EXPERIMENTS.md` (extend, don't restart).
 2. Resolve the remaining high-severity review findings at the decision level.
